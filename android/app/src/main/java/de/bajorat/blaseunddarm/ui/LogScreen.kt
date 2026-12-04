@@ -47,6 +47,21 @@ fun LogScreen(dataStore: BDMDataStore, onScheduleReminder: () -> Unit) {
     var alarmTriggered by remember { mutableStateOf(false) }
     var showAlarm by remember { mutableStateOf(false) }
     val alarmContext = LocalContext.current
+    // 2.12: Referenz behalten, sonst ist der (schleifende) Weckton nicht stoppbar
+    val alarmRingtone = remember { mutableStateOf<android.media.Ringtone?>(null) }
+    var alarmFirstTick by remember { mutableStateOf(true) }
+    fun stopAlarmSound() {
+        runCatching { alarmRingtone.value?.stop() }
+        alarmRingtone.value = null
+        val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            alarmContext.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            alarmContext.getSystemService(Vibrator::class.java)
+        }
+        runCatching { vib?.cancel() }
+    }
+    DisposableEffect(Unit) { onDispose { stopAlarmSound() } }
     val drinkSettings = DrinkSettings.load(alarmContext)
     val utiSettings = UtiSettings.load(alarmContext)
     var symptoms by remember { mutableStateOf(setOf<UtiSymptom>()) }
@@ -74,14 +89,32 @@ fun LogScreen(dataStore: BDMDataStore, onScheduleReminder: () -> Unit) {
     LaunchedEffect(entries, settings) {
         while (true) {
             val last = dataStore.lastBladderEntry
+            var alarmActive = false
             if (settings.reminderEnabled && settings.useFixedTimes) {
                 // Wecker-Modus (2.10): erste geplante Zeit NACH der letzten Entleerung — eine verpasste Zeit ist überfällig
                 val nowLocal = LocalDateTime.now()
                 val due = FixedPlan.fixedDue(settings, last?.dateTime, nowLocal)
                 timeRemaining = due?.let { Duration.between(nowLocal, it).seconds } ?: 0L
+                alarmActive = due != null
             } else if (last != null && settings.reminderEnabled) {
                 val elapsed = Duration.between(last.dateTime, LocalDateTime.now()).seconds
                 timeRemaining = (settings.intervalMinutes * 60L) - elapsed
+                alarmActive = true
+            }
+            // 2.12: Erinnerungen aus / nichts fällig -> Ton sofort aus, nie auslösen
+            if (!alarmActive || (settings.quietHoursEnabled && settings.isInQuietHours())) {
+                if (alarmRingtone.value != null) stopAlarmSound()
+                showAlarm = false
+                alarmTriggered = timeRemaining <= 0
+                alarmFirstTick = false
+                delay(1000)
+                continue
+            }
+            // 2.12: beim Öffnen bereits überfällig -> nur anzeigen, nicht erneut klingeln
+            // (der Alarm hat schon per Benachrichtigung geklingelt)
+            if (alarmFirstTick) {
+                alarmFirstTick = false
+                if (timeRemaining <= 0) alarmTriggered = true
             }
             // Trigger alarm when timer hits zero
             if (timeRemaining <= 0 && !alarmTriggered && dataStore.lastBladderEntry != null) {
@@ -99,10 +132,16 @@ fun LogScreen(dataStore: BDMDataStore, onScheduleReminder: () -> Unit) {
                 // Play alarm sound
                 try {
                     val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                    RingtoneManager.getRingtone(alarmContext, uri)?.play()
+                    runCatching { alarmRingtone.value?.stop() }  // Vibration NICHT abbrechen
+                    val rt = RingtoneManager.getRingtone(alarmContext, uri)
+                    if (rt != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) rt.isLooping = false
+                    rt?.play()
+                    alarmRingtone.value = rt
                 } catch (_: Exception) {}
             } else if (timeRemaining > 0) {
                 alarmTriggered = false
+                if (alarmRingtone.value != null) stopAlarmSound()
+                showAlarm = false
             }
             delay(1000)
         }
@@ -496,7 +535,7 @@ fun LogScreen(dataStore: BDMDataStore, onScheduleReminder: () -> Unit) {
 
     if (showAlarm) {
         AlertDialog(
-            onDismissRequest = { showAlarm = false },
+            onDismissRequest = { showAlarm = false; stopAlarmSound() },
             title = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                     Text(tr("⚠️"), fontSize = 48.sp)
@@ -507,7 +546,7 @@ fun LogScreen(dataStore: BDMDataStore, onScheduleReminder: () -> Unit) {
                 Text(tr("Zeit für den nächsten Toilettengang!"), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
             },
             confirmButton = {
-                Button(onClick = { showAlarm = false }, colors = ButtonDefaults.buttonColors(containerColor = Orange)) {
+                Button(onClick = { showAlarm = false; stopAlarmSound() }, colors = ButtonDefaults.buttonColors(containerColor = Orange)) {
                     Text(tr("OK"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
