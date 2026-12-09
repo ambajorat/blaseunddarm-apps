@@ -7957,6 +7957,96 @@
           }
         }
       }
+    },
+    "Trinken nicht vergessen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't forget to drink"
+          }
+        }
+      }
+    },
+    "Zeit für ein Glas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time for a glass."
+          }
+        }
+      }
+    },
+    "Die Trinkerinnerung kommt täglich zu den angezeigten Zeiten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The drink reminder arrives daily at the times shown."
+          }
+        }
+      }
+    },
+    "Ans Trinken erinnern" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me to drink"
+          }
+        }
+      }
+    },
+    "Ab" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
+          }
+        }
+      }
+    },
+    "jede Stunde" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every hour"
+          }
+        }
+      }
+    },
+    "alle 1,5 Stunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every 1.5 hours"
+          }
+        }
+      }
+    },
+    "alle 2 Stunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every 2 hours"
+          }
+        }
+      }
+    },
+    "alle 3 Stunden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "every 3 hours"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

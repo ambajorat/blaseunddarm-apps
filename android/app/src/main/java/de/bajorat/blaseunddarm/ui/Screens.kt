@@ -668,7 +668,7 @@ fun SettingsScreen(dataStore: BDMDataStore, reminderManager: ReminderManager) {
                 Column(Modifier.padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(tr("Trinkmengen erfassen"), fontWeight = FontWeight.SemiBold)
-                        Switch(checked = drink.enabled, onCheckedChange = { drink = drink.copy(enabled = it); drink.save(context) })
+                        Switch(checked = drink.enabled, onCheckedChange = { drink = drink.copy(enabled = it); drink.save(context); reminderManager.scheduleDrinkReminders(drink) })
                     }
                     if (drink.enabled) {
                         Spacer(Modifier.height(8.dp))
@@ -683,6 +683,42 @@ fun SettingsScreen(dataStore: BDMDataStore, reminderManager: ReminderManager) {
                             OutlinedTextField(value = newDrinkVal, onValueChange = { newDrinkVal = it.filter { c -> c.isDigit() } }, placeholder = { Text(tr("Neuer Wert")) }, singleLine = true, modifier = Modifier.weight(1f))
                             Spacer(Modifier.width(8.dp))
                             IconButton(onClick = { val v = newDrinkVal.toIntOrNull(); if (v != null && v > 0) { drink = drink.copy(presets = (drink.presets + v).sorted()); drink.save(context); newDrinkVal = "" } }) { Text(tr("+"), fontSize = 24.sp, color = Orange) }
+                        }
+
+                        // Trinkerinnerung (2.13, iOS-4.24-Parität)
+                        val updDrink: (DrinkSettings) -> Unit = { n -> drink = n; n.save(context); reminderManager.scheduleDrinkReminders(n) }
+                        Spacer(Modifier.height(8.dp))
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Ans Trinken erinnern"), fontSize = 14.sp)
+                            Switch(checked = drink.reminderEnabled, onCheckedChange = { updDrink(drink.copy(reminderEnabled = it)) })
+                        }
+                        if (drink.reminderEnabled) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                DrinkSettings.INTERVAL_CHOICES.forEach { m ->
+                                    FilterChip(
+                                        selected = drink.reminderInterval == m,
+                                        onClick = { updDrink(drink.copy(reminderInterval = m)) },
+                                        label = { Text(when (m) { 60 -> tr("1 Std"); 90 -> tr("1,5 Std"); 120 -> tr("2 Std"); else -> tr("3 Std") }, fontSize = 12.sp) }
+                                    )
+                                }
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Ab"), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { if (drink.reminderFrom > 5) updDrink(drink.copy(reminderFrom = drink.reminderFrom - 1)) }) { Text("\u2212") }
+                                Text("%02d:00".format(drink.reminderFrom), fontSize = 14.sp)
+                                TextButton(onClick = { if (drink.reminderFrom < drink.reminderTo - 1) updDrink(drink.copy(reminderFrom = drink.reminderFrom + 1)) }) { Text("+") }
+                            }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(tr("Bis"), fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { if (drink.reminderTo > drink.reminderFrom + 1) updDrink(drink.copy(reminderTo = drink.reminderTo - 1)) }) { Text("\u2212") }
+                                Text("%02d:00".format(drink.reminderTo), fontSize = 14.sp)
+                                TextButton(onClick = { if (drink.reminderTo < 23) updDrink(drink.copy(reminderTo = drink.reminderTo + 1)) }) { Text("+") }
+                            }
+                            Text(
+                                drink.reminderSlots().joinToString(" \u00B7 ") { "%02d:%02d".format(it / 60, it % 60) },
+                                fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     } else {
                         Spacer(Modifier.height(4.dp))

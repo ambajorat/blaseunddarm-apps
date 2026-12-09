@@ -798,4 +798,35 @@ final class BDMLogicTests: XCTestCase {
         // Unter 3 Abschnitten mit Einträgen gibt es keinen Trend
         XCTAssertNil(StatsTrend.trend(StatsTrend.buckets([day(0, [900]), day(7, [1200])], by: .week, calendar: cal)) { $0.avgMl })
     }
+
+    // MARK: - Trinkerinnerung (4.24)
+
+    func testTrinkerinnerungZeiten() {
+        var d = DrinkSettings()
+        XCTAssertEqual(d.reminderSlots, [], "Modul aus → keine Zeiten")
+        d.enabled = true
+        XCTAssertEqual(d.reminderSlots, [], "Erinnerung aus → keine Zeiten")
+        d.reminderEnabled = true
+        // Standard 08–20 Uhr alle 2 h, Endzeit inklusive
+        XCTAssertEqual(d.reminderSlots, [480, 600, 720, 840, 960, 1080, 1200])
+        d.reminderInterval = 90
+        d.reminderTo = 12
+        XCTAssertEqual(d.reminderSlots, [480, 570, 660])
+        d.reminderFrom = 12
+        XCTAssertEqual(d.reminderSlots, [], "leeres Fenster → keine Zeiten")
+    }
+
+    func testTrinkEinstellungenAltesFormatBleibtLesbar() throws {
+        // Stand vor 4.24: nur enabled + presets
+        let old = #"{"enabled":true,"presets":[100,250]}"#.data(using: .utf8)!
+        let d = try JSONDecoder().decode(DrinkSettings.self, from: old)
+        XCTAssertTrue(d.enabled)
+        XCTAssertEqual(d.presets, [100, 250])
+        XCTAssertFalse(d.reminderEnabled)
+        XCTAssertEqual(d.reminderInterval, 120)
+        // Rundreise
+        var r = d; r.reminderEnabled = true; r.reminderFrom = 7
+        let back = try JSONDecoder().decode(DrinkSettings.self, from: JSONEncoder().encode(r))
+        XCTAssertEqual(back, r)
+    }
 }

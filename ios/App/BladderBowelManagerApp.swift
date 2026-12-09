@@ -50,6 +50,7 @@ struct BladderBowelManagerApp: App {
                         // festen Zeiten über die eingebaute Weiche neu.
                         // Einnahme-Erinnerungen mit-heilen (gleiches Reinstall-Risiko).
                         NotificationManager.rescheduleMedicationReminders(settings: MedicationSettings.load())
+                        NotificationManager.rescheduleDrinkReminders(settings: DrinkSettings.load())
                         if store.settings.reminderEnabled {
                             let elapsed = Int(Date.now.timeIntervalSince(last.timestamp)) / 60
                             NotificationManager.rescheduleReminder(

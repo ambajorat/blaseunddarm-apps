@@ -77,6 +77,7 @@ fun MainScreen(dataStore: BDMDataStore, reminderManager: ReminderManager) {
     LaunchedEffect(Unit) {
         // Einnahme-Erinnerungen mit-heilen (Update/Reinstall verliert Alarme).
         reminderManager.scheduleMedicationReminders(MedicationSettings.load(appCtx))
+        reminderManager.scheduleDrinkReminders(de.bajorat.blaseunddarm.data.DrinkSettings.load(appCtx))
         dataStore.learnTemplateIfDue()
         dataStore.alignFixedTimesIfNeeded()
         val s = dataStore.settings.value

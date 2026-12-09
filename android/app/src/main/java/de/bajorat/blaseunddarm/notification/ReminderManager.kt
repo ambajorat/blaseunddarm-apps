@@ -2,6 +2,7 @@ package de.bajorat.blaseunddarm.notification
 
 import de.bajorat.blaseunddarm.data.tr
 import de.bajorat.blaseunddarm.data.MedicationSettings
+import de.bajorat.blaseunddarm.data.DrinkSettings
 
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -27,6 +28,9 @@ class ReminderManager(private val context: Context) {
         const val MED_CHANNEL_ID = "med_reminder"
         const val MED_NOTIFICATION_ID = 1004
         const val MED_REQUEST_CODE = 200
+        const val DRINK_CHANNEL_ID = "drink_reminder"
+        const val DRINK_NOTIFICATION_ID = 1005
+        const val DRINK_REQUEST_CODE = 300
     }
 
     init {
@@ -75,6 +79,40 @@ class ReminderManager(private val context: Context) {
         }
         val pending = PendingIntent.getBroadcast(
             context, MED_REQUEST_CODE, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+    }
+
+    private fun createDrinkChannel() {
+        val channel = NotificationChannel(
+            DRINK_CHANNEL_ID,
+            tr("Trinkerinnerung"),
+            NotificationManager.IMPORTANCE_DEFAULT
+        ).apply { description = tr("Erinnert regelmäßig ans Trinken") }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    }
+
+    /// Trinkerinnerung (2.13, iOS-4.24-Parität): EIN exakter Alarm auf die
+    /// nächste Erinnerungszeit, der Receiver kettet die folgende an
+    /// (gleiches Muster wie die Einnahme-Erinnerungen). Settings reisen
+    /// als JSON im Intent mit — löschsicher.
+    fun scheduleDrinkReminders(settings: DrinkSettings) {
+        createDrinkChannel()
+        val alarmManager = context.getSystemService(AlarmManager::class.java)
+        val cancelPending = PendingIntent.getBroadcast(
+            context, DRINK_REQUEST_CODE, Intent(context, DrinkReminderReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val slots = settings.reminderSlots()
+        if (slots.isEmpty()) { alarmManager.cancel(cancelPending); return }
+        val triggerAt = FixedTimeMath.nextFixedTriggerMillis(slots)
+        val intent = Intent(context, DrinkReminderReceiver::class.java).apply {
+            putExtra("settingsJson", kotlinx.serialization.json.Json.encodeToString(
+                DrinkSettings.serializer(), settings))
+        }
+        val pending = PendingIntent.getBroadcast(
+            context, DRINK_REQUEST_CODE, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
@@ -252,6 +290,29 @@ class QuietHoursReceiver : BroadcastReceiver() {
             .build()
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.notify(if (type == "start") 1002 else 1003, notification)
+    }
+}
+
+class DrinkReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val notification = NotificationCompat.Builder(context, ReminderManager.DRINK_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("\uD83E\uDD64 " + tr("Trinken nicht vergessen"))
+            .setContentText(tr("Zeit für ein Glas."))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .build()
+        context.getSystemService(NotificationManager::class.java)
+            .notify(ReminderManager.DRINK_NOTIFICATION_ID, notification)
+        // Nächste Erinnerung anketten
+        intent.getStringExtra("settingsJson")?.let { jsonStr ->
+            runCatching {
+                val s = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                    .decodeFromString(DrinkSettings.serializer(), jsonStr)
+                ReminderManager(context).scheduleDrinkReminders(s)
+            }
+        }
     }
 }
 

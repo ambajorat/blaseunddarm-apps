@@ -13,6 +13,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     private let categoryID = "TOILET_REMINDER"
     static let reminderID = "toilet_reminder"
     static let medReminderPrefix = "med_"
+    static let drinkReminderPrefix = "drink_"
     private var audioPlayer: AVAudioPlayer?
 
     override init() {
@@ -96,6 +97,29 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                     let id = "\(medReminderPrefix)\(med.id.uuidString)_\(minutes)"
                     center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
                 }
+            }
+        }
+    }
+
+    /// Trinkerinnerung (4.24): täglich wiederkehrende Kalender-Trigger im
+    /// eingestellten Takt. Bewusst NICHT timeSensitive (Fokus-Modi gelten)
+    /// und ohne Ruhezeit-Logik — das Fenster Von/Bis ersetzt sie.
+    static func rescheduleDrinkReminders(settings: DrinkSettings) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { requests in
+            let old = requests.map(\.identifier).filter { $0.hasPrefix(drinkReminderPrefix) }
+            if !old.isEmpty { center.removePendingNotificationRequests(withIdentifiers: old) }
+            for minutes in settings.reminderSlots {
+                var comps = DateComponents()
+                comps.hour = minutes / 60
+                comps.minute = minutes % 60
+                let content = UNMutableNotificationContent()
+                content.title = "\u{1F964} " + String(localized: "Trinken nicht vergessen")
+                content.body = String(localized: "Zeit für ein Glas.")
+                content.sound = .default
+                let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+                center.add(UNNotificationRequest(identifier: "\(drinkReminderPrefix)\(minutes)",
+                                                 content: content, trigger: trigger))
             }
         }
     }

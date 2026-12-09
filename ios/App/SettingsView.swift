@@ -68,7 +68,7 @@ struct SettingsView: View {
             catalogSection
             aboutSection
         }
-        .onChange(of: drink) { _, new in new.save() }
+        .onChange(of: drink) { _, new in new.save(); NotificationManager.rescheduleDrinkReminders(settings: new) }
         .onChange(of: catheter) { _, new in new.save() }
         .onChange(of: uti) { _, new in new.save() }
         .onChange(of: palp) { _, new in new.save() }
@@ -511,6 +511,10 @@ struct SettingsView: View {
                 }
             }
 
+            if drink.enabled {
+                drinkReminderRows
+            }
+
             if drink.enabled,
                let sug = SuggestionEngine.compute(entries: store.entries),
                let vals = sug.drinkQuickValues, vals != drink.presets {
@@ -532,10 +536,63 @@ struct SettingsView: View {
         } header: {
             Text("Trinkmengen")
         } footer: {
-            Text(drink.enabled
-                 ? String(localized: "Erscheint beim Erfassen als eigener Abschnitt \u{201E}Getrunken (ml)\u{201C} mit diesen Schnelltasten.")
-                 : String(localized: "Optional: Erfasse zusätzlich, wie viel du trinkst — für die Ein-/Ausfuhr-Bilanz."))
+            Text(drinkFooter)
                 .font(.caption)
+        }
+    }
+
+    /// Fußtext der Trink-Sektion — ausgelagert (Typprüfer-Grenze).
+    private var drinkFooter: String {
+        guard drink.enabled else {
+            return String(localized: "Optional: Erfasse zusätzlich, wie viel du trinkst — für die Ein-/Ausfuhr-Bilanz.")
+        }
+        var text = String(localized: "Erscheint beim Erfassen als eigener Abschnitt \u{201E}Getrunken (ml)\u{201C} mit diesen Schnelltasten.")
+        if drink.reminderEnabled {
+            text += " " + String(localized: "Die Trinkerinnerung kommt täglich zu den angezeigten Zeiten.")
+        }
+        return text
+    }
+
+    /// Trinkerinnerung (4.24): Schalter, Takt, Fenster Von/Bis, Vorschau.
+    /// Eigene Property, damit der Typprüfer der drinkSection nicht kippt.
+    @ViewBuilder private var drinkReminderRows: some View {
+        Toggle(isOn: $drink.reminderEnabled) {
+            Label("Ans Trinken erinnern", systemImage: "bell.badge")
+        }
+        if drink.reminderEnabled {
+            Picker("Häufigkeit", selection: $drink.reminderInterval) {
+                ForEach(DrinkSettings.intervalChoices, id: \.self) { m in
+                    Text(drinkIntervalLabel(m)).tag(m)
+                }
+            }
+            Stepper(value: $drink.reminderFrom, in: 5...max(5, drink.reminderTo - 1)) {
+                HStack {
+                    Text("Ab")
+                    Spacer()
+                    Text(String(format: "%02d:00", drink.reminderFrom)).monospacedDigit()
+                }
+            }
+            Stepper(value: $drink.reminderTo, in: min(23, drink.reminderFrom + 1)...23) {
+                HStack {
+                    Text("Bis")
+                    Spacer()
+                    Text(String(format: "%02d:00", drink.reminderTo)).monospacedDigit()
+                }
+            }
+            Text(drink.reminderSlots
+                    .map { String(format: "%02d:%02d", $0 / 60, $0 % 60) }
+                    .joined(separator: " · "))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func drinkIntervalLabel(_ minutes: Int) -> String {
+        switch minutes {
+        case 60: return String(localized: "jede Stunde")
+        case 90: return String(localized: "alle 1,5 Stunden")
+        case 120: return String(localized: "alle 2 Stunden")
+        default: return String(localized: "alle 3 Stunden")
         }
     }
 
