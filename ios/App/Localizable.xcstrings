@@ -8047,6 +8047,246 @@
           }
         }
       }
+    },
+    "Alle Eingeladenen verlieren den Zugriff. Deine Einträge bleiben auf diesem iPhone." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everyone you invited loses access. Your entries stay on this iPhone."
+          }
+        }
+      }
+    },
+    "Bitte auf diesem iPhone bei iCloud anmelden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please sign in to iCloud on this iPhone."
+          }
+        }
+      }
+    },
+    "Blase & Darm — gemeinsames Protokoll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bladder & Bowel — shared log"
+          }
+        }
+      }
+    },
+    "Das gemeinsame Protokoll verschwindet von diesem iPhone, für die anderen bleibt es erhalten. Dein früheres eigenes Protokoll kommt zurück." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared log disappears from this iPhone but stays for the others. Your own earlier log comes back."
+          }
+        }
+      }
+    },
+    "Das gemeinsame Protokoll wurde beendet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The shared log has been ended."
+          }
+        }
+      }
+    },
+    "Das ist dein eigenes geteiltes Protokoll." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is your own shared log."
+          }
+        }
+      }
+    },
+    "Der iCloud-Speicher ist voll." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your iCloud storage is full."
+          }
+        }
+      }
+    },
+    "Du siehst ein gemeinsames Protokoll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're viewing a shared log"
+          }
+        }
+      }
+    },
+    "Du siehst jetzt das gemeinsame Protokoll. Dein bisheriges Protokoll auf diesem iPhone ist gesichert und kommt zurück, wenn du das Teilen verlässt. Erinnerungen stellst du hier selbst ein." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're now viewing the shared log. Your previous log on this iPhone is saved and comes back when you leave. You set your own reminders on this iPhone."
+          }
+        }
+      }
+    },
+    "Du teilst auf diesem iPhone schon dein eigenes Protokoll. Beende das zuerst in den Einstellungen, dann kannst du die Einladung annehmen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're already sharing your own log on this iPhone. Stop sharing in Settings first, then accept the invitation."
+          }
+        }
+      }
+    },
+    "Du teilst dein Protokoll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're sharing your log"
+          }
+        }
+      }
+    },
+    "Gemeinsames Protokoll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared log"
+          }
+        }
+      }
+    },
+    "Gemeinsames Protokoll verlassen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave shared log"
+          }
+        }
+      }
+    },
+    "Gemeinsames Protokoll verlassen?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave the shared log?"
+          }
+        }
+      }
+    },
+    "Keine Verbindung — der Abgleich läuft weiter, sobald das iPhone wieder online ist." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection — syncing continues as soon as the iPhone is back online."
+          }
+        }
+      }
+    },
+    "Mit anderen teilen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share with others"
+          }
+        }
+      }
+    },
+    "Neue Einträge erscheinen auf allen beteiligten iPhones. Trägt jemand eine Entleerung ein, rückt die Erinnerung überall nach. Erinnerungen, Grundplan und Bestand bleiben je iPhone eigen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New entries appear on every iPhone involved. When someone logs a void, the reminder moves on everywhere. Reminders, base plan and stock stay separate on each iPhone."
+          }
+        }
+      }
+    },
+    "Personen verwalten …" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage people …"
+          }
+        }
+      }
+    },
+    "Protokoll teilen …" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share log …"
+          }
+        }
+      }
+    },
+    "Teile dein Protokoll über iCloud mit anderen iPhones — zum Beispiel, wenn sich beide Eltern um das Katheterisieren kümmern. Alle sehen dieselben Einträge und können eintragen. Erinnerungen stellt jedes iPhone selbst ein. Die Daten liegen nur in iCloud, nicht beim Entwickler." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share your log with other iPhones via iCloud — for example when both parents take care of catheterisation. Everyone sees the same entries and can add to them. Each iPhone sets its own reminders. The data stays in iCloud only, never with the developer."
+          }
+        }
+      }
+    },
+    "Teilen beenden" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop sharing"
+          }
+        }
+      }
+    },
+    "Teilen beenden?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop sharing?"
+          }
+        }
+      }
+    },
+    "Verlassen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave"
+          }
+        }
+      }
+    },
+    "Zuletzt abgeglichen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last synced: %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

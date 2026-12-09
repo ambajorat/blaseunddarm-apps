@@ -63,6 +63,7 @@ struct SettingsView: View {
             utiSection
             medicationSection
             iskExtrasSection
+            SharedLogSection()
             cloudSection
             dataSection
             catalogSection
@@ -76,7 +77,11 @@ struct SettingsView: View {
         .alert("Alle Daten löschen?", isPresented: $showDeleteConfirm) {
         Button("Abbrechen", role: .cancel) {}
         Button("Endgültig löschen", role: .destructive) {
-        store.deleteAll()
+        // Gemeinsames Protokoll vorher sauber beenden (4.25), dann lokal löschen
+        Task { @MainActor in
+            await SharedLog.shared.disconnectBeforeReset()
+            store.deleteAll()
+        }
         }
         } message: {
         Text("Alle \(store.entries.count) Einträge werden unwiderruflich gelöscht.")

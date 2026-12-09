@@ -6,9 +6,14 @@ struct BladderBowelManagerApp: App {
     @State private var notificationManager = NotificationManager()
     @State private var cloudBackup = CloudBackupManager()
     @State private var storeManager = StoreManager()
+    @State private var sharedLog = SharedLog.shared
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
-        _store = State(initialValue: DataStore())
+        let store = DataStore()
+        _store = State(initialValue: store)
+        // Gemeinsames Protokoll (4.25): Store verbinden, Abgleich ggf. starten
+        SharedLog.shared.attach(store)
     }
 
     var body: some Scene {
@@ -23,6 +28,7 @@ struct BladderBowelManagerApp: App {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
                     store.reload()
+                    sharedLog.syncNow()
                     store.syncToWatch()
                     // Siri-/Fremd-Einträge: feste Zeiten ggf. noch ausrichten
                     store.learnTemplateIfDue()
@@ -61,6 +67,17 @@ struct BladderBowelManagerApp: App {
                     }
                 }
                 .modifier(ReviewRequester())
+                .alert(
+                    String(localized: "Gemeinsames Protokoll"),
+                    isPresented: Binding(
+                        get: { sharedLog.notice != nil },
+                        set: { if !$0 { sharedLog.notice = nil } }
+                    )
+                ) {
+                    Button("OK") { sharedLog.notice = nil }
+                } message: {
+                    Text(sharedLog.notice ?? "")
+                }
                 .environment(store)
                 .environment(notificationManager)
                 .environment(cloudBackup)

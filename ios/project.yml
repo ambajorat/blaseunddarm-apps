@@ -12,7 +12,7 @@ options:
   xcodeVersion: "16.0"
 
 settings:
-  MARKETING_VERSION: "4.24"
+  MARKETING_VERSION: "4.25"
   CURRENT_PROJECT_VERSION: "1"
   SWIFT_VERSION: "5.9"
   DEVELOPMENT_TEAM: GDYQYL67XG
@@ -57,6 +57,9 @@ targets:
           - UIInterfaceOrientationLandscapeRight
         NSSupportsLiveActivities: true
         NSCameraUsageDescription: "Zum Scannen von Katheter- und Medikamentenpackungen per Kamera."
+        CKSharingSupported: true
+        UIBackgroundModes:
+          - remote-notification
 
   # ---------------------------------------------------------------
   # Widget + Live Activity (Extension)

@@ -61,6 +61,7 @@ final class DataStore {
             entries.insert(e, at: 0)
         }
         saveEntries()
+        SharedLog.shared.entriesSaved([e.id])
         // Hinweise: Sofort-Check des Eintrags + Tages-Checks
         AlertEngine.checkEntry(e)
         AlertEngine.checkDay(entries: entries)
@@ -151,6 +152,7 @@ final class DataStore {
     func delete(_ entry: ToiletEntry) {
         entries.removeAll { $0.id == entry.id }
         saveEntries()
+        SharedLog.shared.entriesDeleted([entry.id])
     }
 
     func update(_ entry: ToiletEntry) {
@@ -158,12 +160,18 @@ final class DataStore {
             entries[idx] = entry
             entries.sort { $0.timestamp > $1.timestamp }
             saveEntries()
+            SharedLog.shared.entriesSaved([entry.id])
         }
     }
 
     func reload() {
+        let before = Set(entries.map(\.id))
         loadEntries()
         loadSettings()
+        // Siri/Kurzbefehle schreiben am DataStore vorbei — neue Einträge
+        // nachträglich ins gemeinsame Protokoll melden.
+        let added = entries.map(\.id).filter { !before.contains($0) }
+        SharedLog.shared.entriesSaved(added)
     }
 
     func deleteAll() {
@@ -172,11 +180,67 @@ final class DataStore {
     }
 
     func restoreFromBackup(entries: [ToiletEntry], settings: AppSettings?) {
+        let oldIDs = Set(self.entries.map(\.id))
         self.entries = entries.sorted { $0.timestamp > $1.timestamp }
         saveEntries()
+        let newIDs = Set(self.entries.map(\.id))
+        SharedLog.shared.entriesSaved(Array(newIDs))
+        SharedLog.shared.entriesDeleted(Array(oldIDs.subtracting(newIDs)))
         if let settings {
             self.settings = settings
         }
+    }
+
+    // MARK: - Gemeinsames Protokoll (4.25)
+
+    private static let personalEntriesKey = "bb_entries_personal"
+
+    /// Änderungen von anderen iPhones übernehmen — OHNE sie zurückzumelden.
+    /// Rückt Erinnerung, Live Activity, Widget und Uhr nach, wenn sich die
+    /// letzte Blasen-Entleerung geändert hat.
+    func applyShared(saved: [ToiletEntry], deleted: [UUID]) {
+        let lastBefore = lastBladderEntry?.id
+        entries = Self.mergeShared(entries, saved: saved, deleted: deleted)
+        saveEntries()
+        guard lastBladderEntry?.id != lastBefore else { return }
+        alignFixedTimesIfNeeded()
+        if settings.reminderEnabled, let last = lastBladderEntry {
+            let elapsed = Int(Date.now.timeIntervalSince(last.timestamp)) / 60
+            NotificationManager.rescheduleReminder(
+                afterMinutes: settings.intervalMinutes - elapsed,
+                settings: settings
+            )
+        }
+    }
+
+    /// Rein, testbar: Neu/Geändert per ID ersetzen, Gelöschte entfernen, sortieren.
+    static func mergeShared(_ current: [ToiletEntry], saved: [ToiletEntry], deleted: [UUID]) -> [ToiletEntry] {
+        var byID = Dictionary(current.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        for e in saved { byID[e.id] = e }
+        for id in deleted { byID[id] = nil }
+        return byID.values.sorted { $0.timestamp > $1.timestamp }
+    }
+
+    /// Beim Beitritt: eigenes Protokoll sichern und Platz für das gemeinsame machen.
+    func enterSharedLog() {
+        if UserDefaults.standard.data(forKey: Self.personalEntriesKey) == nil,
+           let data = try? encoder.encode(entries) {
+            UserDefaults.standard.set(data, forKey: Self.personalEntriesKey)
+        }
+        entries = []
+        saveEntries()
+    }
+
+    /// Beim Verlassen: gemeinsames Protokoll entfernen, eigenes zurückholen.
+    func leaveSharedLog() {
+        if let data = UserDefaults.standard.data(forKey: Self.personalEntriesKey),
+           let personal = try? decoder.decode([ToiletEntry].self, from: data) {
+            entries = personal.sorted { $0.timestamp > $1.timestamp }
+        } else {
+            entries = []
+        }
+        UserDefaults.standard.removeObject(forKey: Self.personalEntriesKey)
+        saveEntries()
     }
 
     // MARK: - Convenience

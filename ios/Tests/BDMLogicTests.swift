@@ -829,4 +829,25 @@ final class BDMLogicTests: XCTestCase {
         let back = try JSONDecoder().decode(DrinkSettings.self, from: JSONEncoder().encode(r))
         XCTAssertEqual(back, r)
     }
+
+    // MARK: - Gemeinsames Protokoll (4.25)
+
+    func testGemeinsamesProtokollMerge() {
+        let a = ToiletEntry(timestamp: Date(timeIntervalSince1970: 1000), urineMl: 300)
+        let b = ToiletEntry(timestamp: Date(timeIntervalSince1970: 2000), urineMl: 250)
+        var bChanged = b; bChanged.urineMl = 400
+        let c = ToiletEntry(timestamp: Date(timeIntervalSince1970: 3000), urineMl: 200)
+        let merged = DataStore.mergeShared([b, a], saved: [bChanged, c], deleted: [a.id])
+        XCTAssertEqual(merged.map(\.id), [c.id, b.id], "neu sortiert, Gelöschtes raus")
+        XCTAssertEqual(merged.last?.urineMl, 400, "Änderung vom anderen iPhone übernommen")
+        // Doppelte Zustellung ist harmlos (idempotent)
+        XCTAssertEqual(DataStore.mergeShared(merged, saved: [c], deleted: [a.id]).count, 2)
+    }
+
+    func testGemeinsamesProtokollPayloadRundreise() {
+        let e = ToiletEntry(urineMl: 350, drinkMl: 200, symptoms: [.smell], catheterSort: "Sorte 1", medications: ["Spasmex"])
+        let data = SharedLog.payload(for: e)
+        XCTAssertNotNil(data)
+        XCTAssertEqual(SharedLog.entry(fromPayload: data!), e)
+    }
 }
