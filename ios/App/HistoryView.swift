@@ -304,6 +304,7 @@ struct EditEntryView: View {
                                         .foregroundStyle(catheterSort == name ? Color.accent : .secondary)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityAddTraits(catheterSort == name ? .isSelected : [])
                             }
                             Spacer(minLength: 0)
                         }
@@ -318,7 +319,7 @@ struct EditEntryView: View {
                             } label: {
                                 VStack(spacing: 3) {
                                     Text(color.emoji).font(.title3)
-                                    Text(color.label).font(.system(size: 9)).lineLimit(1)
+                                    Text(color.label).scaledFont(9, relativeTo: .caption2).lineLimit(1).minimumScaleFactor(0.7)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
@@ -326,8 +327,10 @@ struct EditEntryView: View {
                             }
                             .buttonStyle(.plain)
                             .foregroundStyle(urineColor == color ? Color.accent : .secondary)
+                            .selectionTile(Text("Urinfarbe \(color.label)"), selected: urineColor == color)
                         }
                     }
+                    .tileTypeLimit()
                 }
 
                 if palpSettings.enabled || palpation != nil {
@@ -338,7 +341,7 @@ struct EditEntryView: View {
                                     palpation = (palpation == f) ? nil : f
                                 } label: {
                                     Text(f.label)
-                                        .font(.system(size: 11))
+                                        .scaledFont(11, relativeTo: .caption)
                                         .lineLimit(2)
                                         .multilineTextAlignment(.center)
                                         .minimumScaleFactor(0.75)
@@ -348,6 +351,7 @@ struct EditEntryView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .foregroundStyle(palpation == f ? Color.accent : .secondary)
+                                .accessibilityAddTraits(palpation == f ? .isSelected : [])
                             }
                         }
                     }
@@ -366,6 +370,7 @@ struct EditEntryView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: selectedMeds.contains(name) ? "checkmark.circle.fill" : "circle")
                                             .font(.caption)
+                                            .accessibilityHidden(true)
                                         Text(name)
                                             .font(.caption)
                                             .lineLimit(1)
@@ -378,6 +383,7 @@ struct EditEntryView: View {
                                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.pillBorder, lineWidth: 0.5))
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityAddTraits(selectedMeds.contains(name) ? .isSelected : [])
                             }
                         }
                     }
@@ -392,6 +398,7 @@ struct EditEntryView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: symptoms.contains(sym) ? "checkmark.circle.fill" : "circle")
                                             .font(.caption)
+                                            .accessibilityHidden(true)
                                         Text(sym.label)
                                             .font(.caption)
                                             .lineLimit(1)
@@ -403,6 +410,7 @@ struct EditEntryView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .foregroundStyle(symptoms.contains(sym) ? Color.accent : .secondary)
+                                .accessibilityAddTraits(symptoms.contains(sym) ? .isSelected : [])
                             }
                         }
                     }
@@ -418,6 +426,7 @@ struct EditEntryView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: adSigns.contains(z) ? "checkmark.circle.fill" : "circle")
                                             .font(.caption)
+                                            .accessibilityHidden(true)
                                         Text(z.label)
                                             .font(.caption)
                                             .lineLimit(1)
@@ -429,6 +438,7 @@ struct EditEntryView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .foregroundStyle(adSigns.contains(z) ? Color.accent : .secondary)
+                                .accessibilityAddTraits(adSigns.contains(z) ? .isSelected : [])
                             }
                         }
                         if adSettings.bpEnabled || !bpText.isEmpty {
@@ -508,7 +518,7 @@ struct EditEntryView: View {
                                 } label: {
                                     VStack(spacing: 2) {
                                         Text(type.emoji).font(.title3)
-                                        Text(type.label).font(.system(size: 9))
+                                        Text(type.label).scaledFont(9, relativeTo: .caption2).lineLimit(1).minimumScaleFactor(0.7)
                                     }
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 6)
@@ -516,8 +526,10 @@ struct EditEntryView: View {
                                     .foregroundStyle(bristolType == type ? Color.bowel : .secondary)
                                 }
                                 .buttonStyle(.plain)
+                                .selectionTile(Text(verbatim: "\(type.label): \(type.shortDesc)"), selected: bristolType == type)
                             }
                         }
+                        .tileTypeLimit()
 
                         HStack {
                             Text("Stuhlmenge")
@@ -542,6 +554,7 @@ struct EditEntryView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .foregroundStyle(stoolAmount == amount ? Color.bowel : .secondary)
+                                .selectionTile(Text("Stuhlmenge: \(amount.label)"), selected: stoolAmount == amount)
                             }
                         }
                     }

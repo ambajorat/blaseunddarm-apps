@@ -416,6 +416,7 @@ struct SettingsView: View {
                             .foregroundStyle(.red)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Text("\(value) ml entfernen"))
                 }
             }
             .onMove { from, to in
@@ -490,6 +491,7 @@ struct SettingsView: View {
                                 .foregroundStyle(.red)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Text("\(value) ml entfernen"))
                     }
                 }
 

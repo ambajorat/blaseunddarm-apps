@@ -850,4 +850,17 @@ final class BDMLogicTests: XCTestCase {
         XCTAssertNotNil(data)
         XCTAssertEqual(SharedLog.entry(fromPayload: data!), e)
     }
+
+    // MARK: - Barrierefreiheit (4.26)
+
+    func testVorlesbareDauerOhneUhrzeitFormat() {
+        // VoiceOver liest "1:23" als Uhrzeit — die Ansage muss ausgeschrieben sein.
+        for sec in [0.0, 42, 23 * 60, 83 * 60, 5 * 3600 + 7 * 60] {
+            let text = SpokenTime.duration(sec)
+            XCTAssertFalse(text.isEmpty, "leer bei \(sec)")
+            XCTAssertFalse(text.contains(":"), "Uhrzeit-Format bei \(sec): \(text)")
+        }
+        XCTAssertTrue(SpokenTime.duration(83 * 60).contains("23"), "Minuten bleiben erhalten")
+        XCTAssertFalse(SpokenTime.duration(-30).isEmpty, "negative Werte werden auf 0 geklemmt")
+    }
 }

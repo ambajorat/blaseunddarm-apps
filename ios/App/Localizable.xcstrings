@@ -12,6 +12,46 @@
         }
       }
     },
+    "%lld ml entfernen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %lld ml"
+          }
+        }
+      }
+    },
+    "Achtung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning"
+          }
+        }
+      }
+    },
+    "Stuhlmenge: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stool amount: %@"
+          }
+        }
+      }
+    },
+    "Tagesübersicht: %lld Milliliter Urin, %lld mal Stuhlgang, %lld Milliliter getrunken, %lld Einträge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daily overview: %lld millilitres of urine, %lld bowel movements, %lld millilitres drunk, %lld entries"
+          }
+        }
+      }
+    },
     "– %lld Packung %@ (je %lld Stück, zusammen %lld)" : {
       "extractionState" : "stale",
       "localizations" : {

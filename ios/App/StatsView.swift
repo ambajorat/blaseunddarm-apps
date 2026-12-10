@@ -50,6 +50,14 @@ struct StatsView: View {
     private var xAxisValues: AxisMarkValues {
         (range == .week || range == .month) ? .stride(by: xAxisStride) : .automatic(desiredCount: 6)
     }
+    /// Für VoiceOver ausgeschrieben („11. Dezember 2026“), unabhängig von der knappen Achsenbeschriftung.
+    private var xAxisSpokenFormat: Date.FormatStyle {
+        switch granularity {
+        case .month: .dateTime.month(.wide).year()
+        default: .dateTime.day().month(.wide).year()
+        }
+    }
+
     private var xAxisLabelFormat: Date.FormatStyle {
         granularity == .month ? .dateTime.month(.abbreviated) : xAxisFormat
     }
@@ -193,14 +201,14 @@ struct StatsView: View {
                            let empty = stock.estimatedEmptyDate(entries: store.entries) {
                             Text("Reicht insgesamt etwa \(days) Tage — bis ca. \(empty.formatted(.dateTime.day().month()))")
                                 .font(.caption)
-                                .foregroundStyle(days <= stock.warnDays ? Color.red : Color.secondary)
+                                .warnStatus(days <= stock.warnDays)
                         }
                     } else {
                         if let days = stock.daysRemaining(entries: store.entries),
                            let empty = stock.estimatedEmptyDate(entries: store.entries) {
                             Text("Reicht etwa \(days) Tage — bis ca. \(empty.formatted(.dateTime.day().month()))")
                                 .font(.caption)
-                                .foregroundStyle(days <= stock.warnDays ? Color.red : Color.secondary)
+                                .warnStatus(days <= stock.warnDays)
                         } else {
                             Text("Reichweite folgt nach ein paar Tagen mit Einträgen")
                                 .font(.caption)
@@ -218,12 +226,12 @@ struct StatsView: View {
                             Text(String(format: String(localized: "Rezept: noch %lld Tage (bis %@)"),
                                         days, date.formatted(.dateTime.day().month())))
                                 .font(.caption)
-                                .foregroundStyle(days <= 14 ? Color.red : Color.secondary)
+                                .warnStatus(days <= 14)
                         } else {
                             Text(String(format: String(localized: "Rezept abgelaufen am %@"),
                                         date.formatted(.dateTime.day().month())))
                                 .font(.caption)
-                                .foregroundStyle(Color.red)
+                                .warnStatus(true)
                         }
                     }
                 }
@@ -622,12 +630,14 @@ struct StatsView: View {
 
     private func avgItem(_ title: String, _ value: String, _ unit: String?, _ color: Color) -> some View {
         VStack(spacing: 2) {
-            Text(title).font(.system(size: 10)).foregroundStyle(Color.subtleText)
+            Text(title).scaledFont(10, relativeTo: .caption2).foregroundStyle(Color.subtleText)
             HStack(alignment: .firstTextBaseline, spacing: 1) {
                 Text(value).font(.title3.weight(.bold)).foregroundStyle(color)
                 if let unit { Text(unit).font(.caption2).foregroundStyle(color.opacity(0.7)) }
             }
-        }.frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 
     private var urineChart: some View {
@@ -641,11 +651,14 @@ struct StatsView: View {
                 ForEach(pts) { p in
                     BarMark(x: .value("Tag", p.start, unit: unit), y: .value("ml", p.avgMl))
                         .foregroundStyle(Color.accent.gradient).cornerRadius(2)
+                        .accessibilityLabel(Text(verbatim: p.start.formatted(xAxisSpokenFormat)))
+                        .accessibilityValue(Text("\(Int(p.avgMl.rounded())) ml"))
                 }
                 ForEach(trendPts) { t in
                     LineMark(x: .value("Tag", t.date), y: .value("ml", t.value), series: .value("Reihe", "Trend"))
                         .foregroundStyle(Color.primary.opacity(0.65))
                         .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .accessibilityHidden(true)
                 }
             }
             .chartXAxis { AxisMarks(values: xAxisValues) { _ in AxisValueLabel(format: xAxisLabelFormat); AxisGridLine(stroke: StrokeStyle(lineWidth: 0.2)) } }
@@ -671,16 +684,21 @@ struct StatsView: View {
                     BarMark(x: .value("Tag", p.start, unit: unit), y: .value("Anzahl", p.avgVisits))
                         .foregroundStyle(Color.accent.gradient).cornerRadius(2)
                         .position(by: .value("Art", "gesamt"))
+                        .accessibilityLabel(Text(verbatim: "\(p.start.formatted(xAxisSpokenFormat)), \(String(localized: "Gänge gesamt"))"))
+                        .accessibilityValue(Text(verbatim: p.avgVisits.formatted(.number.precision(.fractionLength(0...1)))))
                     if p.avgBowel > 0 {
                         BarMark(x: .value("Tag", p.start, unit: unit), y: .value("Anzahl", p.avgBowel))
                             .foregroundStyle(Color.bowel.gradient).cornerRadius(2)
                             .position(by: .value("Art", "stuhl"))
+                            .accessibilityLabel(Text(verbatim: "\(p.start.formatted(xAxisSpokenFormat)), \(String(localized: "davon mit Stuhl"))"))
+                            .accessibilityValue(Text(verbatim: p.avgBowel.formatted(.number.precision(.fractionLength(0...1)))))
                     }
                 }
                 ForEach(trendPts) { t in
                     LineMark(x: .value("Tag", t.date), y: .value("Anzahl", t.value), series: .value("Reihe", "Trend"))
                         .foregroundStyle(Color.primary.opacity(0.65))
                         .lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                        .accessibilityHidden(true)
                 }
             }
             .chartXAxis { AxisMarks(values: xAxisValues) { _ in AxisValueLabel(format: xAxisLabelFormat); AxisGridLine(stroke: StrokeStyle(lineWidth: 0.2)) } }

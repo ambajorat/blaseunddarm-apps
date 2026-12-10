@@ -28,6 +28,7 @@ extension View {
 
 struct LargeButtonStyle: ButtonStyle {
     let color: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -35,8 +36,8 @@ struct LargeButtonStyle: ButtonStyle {
             .padding(.vertical, 16)
             .background(configuration.isPressed ? color.opacity(0.8) : color, in: .rect(cornerRadius: 12))
             .foregroundStyle(Color.pillActiveText)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeInOut(duration: 0.1), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.1), value: configuration.isPressed)
     }
 }
 
@@ -61,7 +62,6 @@ struct AccessibleQuickValueButton: View {
                 .overlay(Capsule().stroke(isSelected ? Color.clear : Color.pillBorder, lineWidth: 1))
         }
         .accessibilityLabel("\(value) Milliliter")
-        .accessibilityHint(isSelected ? "Ausgewählt" : "Doppeltippen um auszuwählen")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -77,7 +77,7 @@ struct AccessibleColorButton: View {
         Button(action: action) {
             VStack(spacing: 3) {
                 Text(color.emoji).font(.title3)
-                Text(color.localizedName).font(.system(size: 9)).lineLimit(1)
+                Text(color.localizedName).scaledFont(9, relativeTo: .caption2).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
@@ -87,7 +87,6 @@ struct AccessibleColorButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Urinfarbe \(color.localizedName)")
-        .accessibilityHint(isSelected ? "Ausgewählt. Doppeltippen zum Abwählen" : "Doppeltippen zum Auswählen")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
@@ -103,8 +102,8 @@ struct AccessibleBristolButton: View {
         Button(action: action) {
             VStack(spacing: 2) {
                 Text(type.emoji).font(.title3)
-                Text(type.label).font(.system(size: 9))
-                Text(type.shortDesc).font(.system(size: 7)).lineLimit(1)
+                Text(type.label).scaledFont(9, relativeTo: .caption2).lineLimit(1).minimumScaleFactor(0.7)
+                Text(type.shortDesc).scaledFont(9, relativeTo: .caption2).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
@@ -113,43 +112,90 @@ struct AccessibleBristolButton: View {
             .foregroundStyle(isSelected ? Color.bowel : .primary)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(type.label): \(type.shortDesc). \(type.category)")
-        .accessibilityHint(isSelected ? "Ausgewählt. Doppeltippen zum Abwählen" : "Doppeltippen zum Auswählen")
+        .accessibilityLabel(Text(verbatim: "\(type.label): \(type.shortDesc). \(type.category)"))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-// MARK: - Timer Accessibility
-
-struct AccessibleTimerView: View {
-    let timeRemaining: TimeInterval
-    let isOverdue: Bool
-    let overdueMinutes: Int
-
-    var body: some View {
-        if isOverdue {
-            let hours = overdueMinutes / 60
-            let mins = overdueMinutes % 60
-            let text = hours > 0
-                ? "Überfällig seit \(hours) Stunden und \(mins) Minuten"
-                : "Überfällig seit \(mins) Minuten"
-            EmptyView()
-                .accessibilityLabel("Toiletten-Erinnerung: \(text)")
-                .accessibilityAddTraits(.updatesFrequently)
-        } else {
-            let mins = Int(timeRemaining) / 60
-            EmptyView()
-                .accessibilityLabel("Nächste Erinnerung in \(mins) Minuten")
-                .accessibilityAddTraits(.updatesFrequently)
-        }
     }
 }
 
 // MARK: - Summary Accessibility
 
 extension View {
-    func accessibleSummary(ml: Int, bowel: Int, count: Int) -> some View {
+    func accessibleSummary(ml: Int, bowel: Int, count: Int, drink: Int? = nil) -> some View {
         self.accessibilityElement(children: .ignore)
-            .accessibilityLabel("Tagesübersicht: \(ml) Milliliter Urin, \(bowel) mal Stuhlgang, \(count) Einträge")
+            .accessibilityLabel(drink.map { d in
+                Text("Tagesübersicht: \(ml) Milliliter Urin, \(bowel) mal Stuhlgang, \(d) Milliliter getrunken, \(count) Einträge")
+            } ?? Text("Tagesübersicht: \(ml) Milliliter Urin, \(bowel) mal Stuhlgang, \(count) Einträge"))
+    }
+}
+
+// MARK: - Skalierende Schrift (4.26)
+
+/// Feste Punktgröße, die trotzdem mit der Textgröße aus den iOS-Einstellungen
+/// mitwächst. Ersatz für `.font(.system(size:))`, das nicht skaliert.
+private struct ScaledFont: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    let weight: Font.Weight
+    let design: Font.Design
+
+    init(size: CGFloat, weight: Font.Weight, design: Font.Design, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+        self.design = design
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight, design: design))
+    }
+}
+
+extension View {
+    func scaledFont(_ size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default,
+                    relativeTo style: Font.TextStyle = .body) -> some View {
+        modifier(ScaledFont(size: size, weight: weight, design: design, relativeTo: style))
+    }
+
+    /// Kacheln in festen Rastern (Bristol, Urinfarbe) wachsen bis zur ersten
+    /// Bedienungshilfen-Größe mit — darüber würden sie das Raster sprengen.
+    func tileTypeLimit() -> some View {
+        dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// Auswahl-Kachel für VoiceOver: eigenes Label statt Emoji-Vorlesen,
+    /// Ausgewählt-Status als Trait.
+    func selectionTile(_ label: Text, selected: Bool) -> some View {
+        accessibilityLabel(label)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// Warnzeile: rot UND mit Warnsymbol — die Information hängt nicht allein an der Farbe.
+    func warnStatus(_ warn: Bool) -> some View {
+        modifier(WarnStatus(warn: warn))
+    }
+}
+
+private struct WarnStatus: ViewModifier {
+    let warn: Bool
+    func body(content: Content) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            if warn {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .imageScale(.small)
+                    .accessibilityLabel(Text("Achtung"))
+            }
+            content
+        }
+        .foregroundStyle(warn ? Color.red : Color.secondary)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Vorlesbare Dauer (4.26)
+
+enum SpokenTime {
+    /// "1 Stunde, 23 Minuten" statt "1:23" — VoiceOver liest Uhrzeit-Formate falsch.
+    static func duration(_ seconds: TimeInterval) -> String {
+        let s = max(0, seconds.rounded())
+        let allowed: Set<Duration.UnitsFormatStyle.Unit> = s >= 3600 ? [.hours, .minutes] : (s >= 60 ? [.minutes] : [.seconds])
+        return Duration.seconds(s).formatted(.units(allowed: allowed, width: .wide))
     }
 }

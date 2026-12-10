@@ -58,12 +58,17 @@ struct TimerCard: View {
         if remaining > 0 {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(clock(remaining))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .scaledFont(34, weight: .bold, design: .rounded, relativeTo: .largeTitle)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 Text(String(localized: "timer_remaining"))
                     .font(.subheadline)
                     .foregroundStyle(Color.subtleText)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(SpokenTime.duration(remaining)) \(String(localized: "timer_remaining"))"))
+            .accessibilityAddTraits(.updatesFrequently)
             Text(String(format: String(localized: "timer_next_at_fmt"),
                         clockString(due)))
                 .font(.caption)
@@ -71,13 +76,18 @@ struct TimerCard: View {
         } else {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(clock(-remaining))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .scaledFont(34, weight: .bold, design: .rounded, relativeTo: .largeTitle)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .foregroundStyle(.red)
                 Text(String(localized: "timer_overdue"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.red)
             }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(String(localized: "timer_overdue")): \(SpokenTime.duration(-remaining))"))
+            .accessibilityAddTraits(.updatesFrequently)
             Text(String(format: String(localized: "timer_due_was_fmt"),
                         clockString(due)))
                 .font(.caption)
@@ -137,6 +147,8 @@ struct QuickCaptureCard: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.pillBorder, lineWidth: 0.5))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Text("\(val) Milliliter"))
+                    .accessibilityHint(Text(String(localized: "quick_hint")))
                 }
                 Button(action: onBowel) {
                     VStack(spacing: 1) {
@@ -149,6 +161,8 @@ struct QuickCaptureCard: View {
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.pillBorder, lineWidth: 0.5))
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(String(localized: "quick_bowel")))
+                .accessibilityHint(Text(String(localized: "quick_hint")))
                 if drinkEnabled {
                     Button { onDrink(drinkAmount) } label: {
                         VStack(spacing: 1) {
@@ -161,6 +175,9 @@ struct QuickCaptureCard: View {
                         .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.pillBorder, lineWidth: 0.5))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Getrunken"))
+                    .accessibilityValue(Text("\(drinkAmount) ml"))
+                    .accessibilityHint(Text(String(localized: "quick_hint")))
                 }
             }
         }
@@ -176,6 +193,7 @@ struct QuickToast: View {
     let message: String
     let onAddDetails: () -> Void
     let onUndo: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 10) {
@@ -207,7 +225,7 @@ struct QuickToast: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.pillBorder, lineWidth: 0.5))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         .padding(.horizontal, 20)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(reduceMotion ? AnyTransition.opacity : AnyTransition.move(edge: .bottom).combined(with: .opacity))
     }
 }
 

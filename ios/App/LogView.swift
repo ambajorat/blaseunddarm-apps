@@ -41,6 +41,7 @@ struct LogView: View {
     @State private var timer: Timer?
     @State private var timeRemaining: TimeInterval = 0
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var quickValues: [Int] { store.settings.quickValues }
     /// Sortenwahl (4.11): nur sichtbar, wenn mehr als eine Kathetersorte angelegt ist.
@@ -171,7 +172,8 @@ struct LogView: View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "app_title"))
-                    .font(.system(size: 22, weight: .bold, design: .serif))
+                    .scaledFont(22, weight: .bold, design: .serif, relativeTo: .title2)
+                    .accessibilityAddTraits(.isHeader)
                 Text(String(localized: "app_subtitle"))
                     .font(.caption)
                     .foregroundStyle(Color.subtleText)
@@ -184,26 +186,30 @@ struct LogView: View {
                         .font(.caption)
                         .foregroundStyle(Color.subtleText)
                 } else if timeRemaining <= 0 {
+                    let overdue = overdueMinutes(since: store.lastBladderEntry!.timestamp)
                     VStack(alignment: .trailing, spacing: 1) {
-                        let overdue = overdueMinutes(since: store.lastBladderEntry!.timestamp)
                         Text(formatTime(Double(overdue * 60)))
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .scaledFont(20, weight: .bold, design: .rounded, relativeTo: .title3)
                             .monospacedDigit()
                             .foregroundStyle(.red)
                         Text("überfällig")
-                            .font(.system(size: 9))
+                            .scaledFont(9, relativeTo: .caption2)
                             .foregroundStyle(.red)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "\(String(localized: "überfällig")): \(SpokenTime.duration(Double(overdue * 60)))"))
                 } else {
                     VStack(alignment: .trailing, spacing: 1) {
                         Text(formatTime(timeRemaining))
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .scaledFont(20, weight: .bold, design: .rounded, relativeTo: .title3)
                             .monospacedDigit()
                             .foregroundStyle(Color.accent)
                         Text("nächste Erinnerung")
-                            .font(.system(size: 9))
+                            .scaledFont(9, relativeTo: .caption2)
                             .foregroundStyle(Color.subtleText)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "\(String(localized: "nächste Erinnerung")): \(SpokenTime.duration(timeRemaining))"))
                 }
             }
         }
@@ -247,7 +253,8 @@ struct LogView: View {
             .background(Color.cardBg, in: .rect(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.pillBorder, lineWidth: 0.5))
         }
-        .accessibleSummary(ml: store.todayMl, bowel: store.todayBowel, count: store.todayCount)
+        .accessibleSummary(ml: store.todayMl, bowel: store.todayBowel, count: store.todayCount,
+                           drink: drinkSettings.enabled ? store.todayDrink : nil)
     }
 
     private func summaryItem(value: String, unit: String?, label: String, color: Color) -> some View {
@@ -360,6 +367,7 @@ struct LogView: View {
                         }
                     }
                 }
+                .tileTypeLimit()
             }
 
             // Tastbefund (optional, per Einstellungen aktivierbar)
@@ -405,6 +413,7 @@ struct LogView: View {
                                     HStack(spacing: 6) {
                                         Image(systemName: selectedMeds.contains(med.name) ? "checkmark.circle.fill" : "circle")
                                             .font(.caption)
+                                            .accessibilityHidden(true)
                                         Text(med.name)
                                             .font(.caption)
                                             .lineLimit(1)
@@ -435,6 +444,7 @@ struct LogView: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: symptoms.contains(s) ? "checkmark.circle.fill" : "circle")
                                         .font(.caption)
+                                        .accessibilityHidden(true)
                                     Text(s.label)
                                         .font(.caption)
                                         .lineLimit(1)
@@ -467,6 +477,7 @@ struct LogView: View {
                                 HStack(spacing: 6) {
                                     Image(systemName: adSigns.contains(z) ? "checkmark.circle.fill" : "circle")
                                         .font(.caption)
+                                        .accessibilityHidden(true)
                                     Text(z.label)
                                         .font(.caption)
                                         .lineLimit(1)
@@ -573,7 +584,7 @@ struct LogView: View {
                                 .foregroundStyle(stoolAmount == amount ? Color.bowel : .secondary)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityAddTraits(stoolAmount == amount ? .isSelected : [])
+                            .selectionTile(Text("Stuhlmenge: \(amount.label)"), selected: stoolAmount == amount)
                         }
                     }
                 }
@@ -601,8 +612,8 @@ struct LogView: View {
                             } label: {
                                 VStack(spacing: 2) {
                                     Text(type.emoji).font(.title3)
-                                    Text(type.label).font(.system(size: 9))
-                                    Text(type.shortDesc).font(.system(size: 7)).lineLimit(1)
+                                    Text(type.label).scaledFont(9, relativeTo: .caption2).lineLimit(1).minimumScaleFactor(0.7)
+                                    Text(type.shortDesc).scaledFont(9, relativeTo: .caption2).lineLimit(1).minimumScaleFactor(0.7)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
@@ -611,8 +622,10 @@ struct LogView: View {
                                 .foregroundStyle(bristolType == type ? Color.bowel : .primary)
                             }
                             .buttonStyle(.plain)
+                            .selectionTile(Text(verbatim: "\(type.label): \(type.shortDesc)"), selected: bristolType == type)
                         }
                     }
+                    .tileTypeLimit()
                 }
                 .sheet(isPresented: $showBristolInfo) { BristolInfoView() }
             }
@@ -749,7 +762,7 @@ struct LogView: View {
 
     private var detailFormToggle: some View {
         Button {
-            withAnimation(.snappy) { showDetailForm.toggle() }
+            withAnimation(reduceMotion ? nil : .snappy) { showDetailForm.toggle() }
         } label: {
             HStack {
                 Image(systemName: showDetailForm ? "chevron.down" : "square.and.pencil")
@@ -786,9 +799,14 @@ struct LogView: View {
             quickToastMessage = String(format: String(localized: "quick_saved_drink_fmt"), drink, time)
         }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        if let msg = quickToastMessage {
+            AccessibilityNotification.Announcement(msg).post()
+        }
         quickToastTask?.cancel()
+        // Mit VoiceOver braucht man länger bis zu „Rückgängig“ — 30 statt 6 Sekunden.
+        let toastSeconds = UIAccessibility.isVoiceOverRunning ? 30 : 6
         quickToastTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(6))
+            try? await Task.sleep(for: .seconds(toastSeconds))
             guard !Task.isCancelled else { return }
             withAnimation { quickToastMessage = nil }
         }

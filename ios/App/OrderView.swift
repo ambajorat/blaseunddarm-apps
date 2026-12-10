@@ -490,7 +490,7 @@ struct SupplyStatusCard: View {
                             if let days = status.compressDays {
                                 Text(String(format: String(localized: "Reicht etwa %lld Tage"), days))
                                     .font(.caption)
-                                    .foregroundStyle(status.compressLow ? Color.red : Color.secondary)
+                                    .warnStatus(status.compressLow)
                             } else {
                                 Text("Reichweite folgt nach ein paar Tagen mit Einträgen")
                                     .font(.caption)

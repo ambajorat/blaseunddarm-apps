@@ -10,7 +10,8 @@ struct BristolInfoView: View {
                     // Header
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Bristol-Stuhlformen-Skala")
-                            .font(.system(size: 22, weight: .bold, design: .serif))
+                            .scaledFont(22, weight: .bold, design: .serif, relativeTo: .title2)
+                            .accessibilityAddTraits(.isHeader)
                         Text("Die Bristol-Skala wurde 1997 an der Universität Bristol entwickelt und ist ein medizinisches Hilfsmittel zur Klassifikation der Stuhlform. Sie hilft bei der Beurteilung der Darmgesundheit und Transitzeit.")
                             .font(.subheadline)
                             .foregroundStyle(Color.subtleText)
@@ -62,6 +63,7 @@ struct BristolInfoView: View {
             Text(type.emoji)
                 .font(.system(size: 32))
                 .frame(width: 44)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
