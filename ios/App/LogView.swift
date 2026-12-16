@@ -71,6 +71,9 @@ struct LogView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
                 .padding(.bottom, 40)
+                // Inhalt exakt auf Bildschirmbreite halten - sonst laesst sich die
+                // Maske seitlich verschieben, sobald ein Block zu breit misst.
+                .containerRelativeFrame(.horizontal)
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollBounceBehavior(.basedOnSize)
