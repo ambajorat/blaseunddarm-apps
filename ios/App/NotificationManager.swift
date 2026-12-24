@@ -22,7 +22,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func requestPermission() {
-        center.requestAuthorization(options: [.alert, .sound, .badge, .criticalAlert]) { granted, _ in
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             DispatchQueue.main.async {
                 self.permissionGranted = granted
             }
@@ -179,10 +179,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.categoryIdentifier = "TOILET_REMINDER"
         content.interruptionLevel = .timeSensitive
 
-        content.sound = UNNotificationSound.criticalSoundNamed(
-            UNNotificationSoundName("toilet_alert.wav"),
-            withAudioVolume: 1.0
-        )
+        content.sound = UNNotificationSound(named: UNNotificationSoundName("toilet_alert.wav"))
 
         let trigger = UNTimeIntervalNotificationTrigger(
             timeInterval: interval,
@@ -250,10 +247,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
                 content.body = String(localized: "Zeit für den nächsten Toilettengang!")
                 content.categoryIdentifier = "TOILET_REMINDER"
                 content.interruptionLevel = .timeSensitive
-                content.sound = UNNotificationSound.criticalSoundNamed(
-                    UNNotificationSoundName("toilet_alert.wav"),
-                    withAudioVolume: 1.0
-                )
+                content.sound = UNNotificationSound(named: UNNotificationSoundName("toilet_alert.wav"))
                 var comps = DateComponents()
                 comps.hour = minutes / 60
                 comps.minute = minutes % 60
@@ -274,10 +268,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.body = String(localized: "Zeit für den nächsten Toilettengang!")
         content.categoryIdentifier = "TOILET_REMINDER"
         content.interruptionLevel = .timeSensitive
-        content.sound = UNNotificationSound.criticalSoundNamed(
-            UNNotificationSoundName("toilet_alert.wav"),
-            withAudioVolume: 1.0
-        )
+        content.sound = UNNotificationSound(named: UNNotificationSoundName("toilet_alert.wav"))
         return content
     }
 
@@ -303,7 +294,7 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         let endContent = UNMutableNotificationContent()
         endContent.title = String(localized: "Ruhezeit beendet")
         endContent.body = String(localized: "Erinnerungen sind wieder aktiv.")
-        endContent.sound = UNNotificationSound.criticalSoundNamed(UNNotificationSoundName("toilet_alert.wav"), withAudioVolume: 1.0)
+        endContent.sound = UNNotificationSound(named: UNNotificationSoundName("toilet_alert.wav"))
         endContent.interruptionLevel = .timeSensitive
 
         var endComponents = DateComponents()

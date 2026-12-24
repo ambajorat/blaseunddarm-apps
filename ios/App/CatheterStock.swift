@@ -20,6 +20,18 @@ struct CatheterSort: Codable, Equatable, Identifiable, Hashable {
     var material: String? = nil
     var stockAtAdjustment: Int = 0
     var adjustmentDate: Date = .now
+    /// Frühere Namen dieser Sorte (4.28, decoding-sicher). Einträge merken sich die
+    /// Sorte über ihren NAMEN — nach dem Umbenennen hingen sie sonst am alten Namen
+    /// und fielen aus Statistik und Bestandszuordnung.
+    var formerNames: [String]? = nil
+    /// Stück pro Packung dieser Sorte (4.28, decoding-sicher). nil = bisheriger
+    /// gemeinsamer Wert aus CatheterStock.packSize.
+    var packSize: Int? = nil
+
+    /// Trägt ein Eintrag mit diesem Sortennamen diese Sorte (aktueller oder früherer Name)?
+    func matches(_ entryName: String) -> Bool {
+        name == entryName || (formerNames?.contains(entryName) ?? false)
+    }
 }
 
 struct CatheterStock: Codable, Equatable {
@@ -28,7 +40,7 @@ struct CatheterStock: Codable, Equatable {
     var stockAtAdjustment: Int = 0
     /// Zeitpunkt der letzten Korrektur/Auffüllung.
     var adjustmentDate: Date = .now
-    /// Stück pro Packung (für den "+1 Packung"-Knopf).
+    /// Stück pro Packung — seit 4.28 nur noch Rückfallwert für Sorten ohne eigene Größe.
     var packSize: Int = 30
     /// Warnen, wenn die Reichweite unter diese Tageszahl fällt.
     var warnDays: Int = 10
@@ -95,11 +107,54 @@ struct CatheterStock: Codable, Equatable {
     /// Gehört ein Eintrag zu dieser Sorte? Ohne (oder mit unbekanntem)
     /// Sortennamen zählt er auf die Standardsorte (erste der Liste).
     func belongs(_ entry: ToiletEntry, to sort: CatheterSort) -> Bool {
+        if let owner = resolveSort(named: entry.catheterSort) { return owner.id == sort.id }
+        return sort.id == effectiveSorts.first?.id
+    }
+
+    /// Sorte zu einem Sortennamen aus einem Eintrag. Der aktuelle Name hat Vorrang
+    /// vor früheren Namen (4.28); nil = unbekannter oder fehlender Name.
+    func resolveSort(named name: String?) -> CatheterSort? {
+        guard let n = name, !n.isEmpty else { return nil }
         let list = effectiveSorts
-        if let n = entry.catheterSort, !n.isEmpty, list.contains(where: { $0.name == n }) {
-            return n == sort.name
+        return list.first(where: { $0.name == n })
+            ?? list.first(where: { $0.formerNames?.contains(n) ?? false })
+    }
+
+    /// Sortennamen an Blaseneinträgen, die zu keiner Sorte (mehr) passen —
+    /// etwa nach dem Umbenennen vor 4.28. Häufigste zuerst.
+    func unknownSortNames(entries: [ToiletEntry]) -> [(name: String, count: Int)] {
+        var counts: [String: Int] = [:]
+        var known: [String: Bool] = [:]
+        for e in entries where e.urineMl > 0 {
+            guard let n = e.catheterSort, !n.isEmpty else { continue }
+            if known[n] == nil { known[n] = resolveSort(named: n) != nil }
+            if known[n] == false { counts[n, default: 0] += 1 }
         }
-        return sort.id == list.first?.id
+        return counts.map { (name: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.name < $1.name }
+    }
+
+    /// Einen (alten) Sortennamen einer Sorte als früheren Namen zuordnen.
+    mutating func assignFormerName(_ name: String, toSort id: UUID) {
+        ensureSorts()
+        guard !name.isEmpty, let i = sorts!.firstIndex(where: { $0.id == id }) else { return }
+        for j in sorts!.indices where j != i { sorts![j].formerNames?.removeAll { $0 == name } }
+        guard sorts![i].name != name, !(sorts![i].formerNames ?? []).contains(name) else { return }
+        sorts![i].formerNames = (sorts![i].formerNames ?? []) + [name]
+    }
+
+    /// Umbenennungen festhalten: Wurde eine Sorte umbenannt und tragen Einträge noch
+    /// den alten Namen, wandert er in formerNames. Zwischenstände beim Tippen bleiben
+    /// draußen, weil kein Eintrag sie trägt.
+    mutating func recordRenames(from old: CatheterStock, entries: [ToiletEntry]) {
+        guard let oldSorts = old.sorts, let newSorts = sorts else { return }
+        for o in oldSorts {
+            guard let n = newSorts.first(where: { $0.id == o.id }), n.name != o.name,
+                  !o.name.isEmpty, !(n.formerNames ?? []).contains(o.name),
+                  !newSorts.contains(where: { $0.name == o.name }),
+                  entries.contains(where: { $0.catheterSort == o.name }) else { continue }
+            assignFormerName(o.name, toSort: o.id)
+        }
     }
 
     func usedSince(entries: [ToiletEntry], sort: CatheterSort) -> Int {
@@ -135,15 +190,16 @@ struct CatheterStock: Codable, Equatable {
     }
 
     /// Ø Urinmenge je Kathetersorte (4.22). Zählt bewusst NUR Einträge, an denen
-    /// die Sorte ausdrücklich hinterlegt ist — nicht über belongs(), das Einträge
-    /// ohne Sortennamen der ersten Sorte zuschlägt und deren Schnitt verfälschen würde.
+    /// die Sorte ausdrücklich hinterlegt ist (aktueller oder früherer Name, 4.28) —
+    /// nicht über belongs(), das Einträge ohne Sortennamen der ersten Sorte
+    /// zuschlägt und deren Schnitt verfälschen würde.
     /// `since` = Beginn des Zeitraums (nil = alle Einträge). Mindestens `minCount`
     /// Einträge je Sorte, sonst fehlt die Zeile.
     func averageMlPerSort(entries: [ToiletEntry], since: Date? = nil, minCount: Int = 3)
         -> [(sort: CatheterSort, avgMl: Int, count: Int)] {
         effectiveSorts.compactMap { sort -> (sort: CatheterSort, avgMl: Int, count: Int)? in
             let mls = entries.filter {
-                $0.urineMl > 0 && $0.catheterSort == sort.name && (since == nil || $0.timestamp >= since!)
+                $0.urineMl > 0 && resolveSort(named: $0.catheterSort)?.id == sort.id && (since == nil || $0.timestamp >= since!)
             }.map(\.urineMl)
             guard mls.count >= minCount else { return nil }
             let avg = Int((Double(mls.reduce(0, +)) / Double(mls.count)).rounded())
@@ -159,11 +215,16 @@ struct CatheterStock: Codable, Equatable {
         sorts![i].adjustmentDate = .now
     }
 
+    /// Packungsgröße einer Sorte: eigener Wert, sonst der gemeinsame Altwert.
+    func packSize(of sort: CatheterSort) -> Int {
+        max(1, sort.packSize ?? packSize)
+    }
+
     mutating func addPack(forSort id: UUID, entries: [ToiletEntry]) {
         ensureSorts()
         guard let i = sorts!.firstIndex(where: { $0.id == id }) else { return }
         let current = stock(of: sorts![i], entries: entries)
-        sorts![i].stockAtAdjustment = current + packSize
+        sorts![i].stockAtAdjustment = current + packSize(of: sorts![i])
         sorts![i].adjustmentDate = .now
     }
 

@@ -238,7 +238,6 @@ enum OrderPlan {
         let usage = SupplyUsage.dailyVoids(entries: entries, now: now)
         let need = usage.map { Int(($0 * Double(orderDays)).rounded(.up)) }
         let mix = mixCounts(catheter: catheter, entries: entries, now: now)
-        let cathPack = max(1, catheter.packSize)
         var result: [OrderLine] = []
 
         let shares: [Int]
@@ -248,6 +247,7 @@ enum OrderPlan {
             shares = mix.map { $0.count > 0 ? 1 : 0 }
         }
         for (i, item) in mix.enumerated() where shares[i] > 0 {
+            let cathPack = catheter.packSize(of: item.sort)
             let packs = need == nil ? 1 : Int((Double(shares[i]) / Double(cathPack)).rounded(.up))
             var title = item.sort.name
             if let ch = item.sort.sizeCharriere { title += ", Ch \(ch)" }

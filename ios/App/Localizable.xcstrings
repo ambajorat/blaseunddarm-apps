@@ -1,6 +1,46 @@
 {
   "sourceLanguage" : "de",
   "strings" : {
+    "Zuordnen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Assign"
+          }
+        }
+      }
+    },
+    "Einträge mit altem Sortennamen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entries with an old type name"
+          }
+        }
+      }
+    },
+    "Diese Einträge tragen einen Sortennamen, den es nicht mehr gibt — etwa nach dem Umbenennen. Ordne sie einer Sorte zu, damit Bestand und Statistik stimmen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These entries carry a type name that no longer exists — for example after renaming. Assign them to a type so stock and statistics add up."
+          }
+        }
+      }
+    },
+    "Frühere Namen: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Former names: %@"
+          }
+        }
+      }
+    },
     " (gedeckelt)" : {
       "extractionState" : "stale",
       "localizations" : {

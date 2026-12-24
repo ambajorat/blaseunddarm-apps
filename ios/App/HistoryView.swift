@@ -244,8 +244,9 @@ struct EditEntryView: View {
         _adSigns = State(initialValue: Set(entry.adSigns ?? []))
         _bpText = State(initialValue: entry.systolicBp.map(String.init) ?? "")
         _stoolAmount = State(initialValue: entry.stoolAmount)
-        _catheterSort = State(initialValue: entry.catheterSort)
         let cs = CatheterStock.load()
+        // Alter Sortenname (vor einem Umbenennen) → heutiger Name, damit der Chip markiert ist.
+        _catheterSort = State(initialValue: cs.resolveSort(named: entry.catheterSort)?.name ?? entry.catheterSort)
         let names = cs.enabled ? cs.effectiveSorts.map(\.name) : []
         _catheterSortNames = State(initialValue: names.count > 1 ? names : [])
     }

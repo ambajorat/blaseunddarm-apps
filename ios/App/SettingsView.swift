@@ -70,7 +70,13 @@ struct SettingsView: View {
             aboutSection
         }
         .onChange(of: drink) { _, new in new.save(); NotificationManager.rescheduleDrinkReminders(settings: new) }
-        .onChange(of: catheter) { _, new in new.save() }
+        .onChange(of: catheter) { old, new in
+            // Umbenannte Sorten behalten ihre bisherigen Einträge (4.28).
+            var fixed = new
+            fixed.recordRenames(from: old, entries: store.entries)
+            fixed.save()
+            if fixed != new { catheter = fixed }
+        }
         .onChange(of: uti) { _, new in new.save() }
         .onChange(of: palp) { _, new in new.save() }
         .onChange(of: ad) { _, new in new.save() }
@@ -653,7 +659,19 @@ struct SettingsView: View {
         Button {
             catheter.addPack(forSort: id, entries: store.entries)
         } label: {
-            Label("+1 Packung (\(catheter.packSize) Stück)", systemImage: "plus.circle.fill")
+            Label("+1 Packung (\(catheter.packSize(of: sort.wrappedValue)) Stück)", systemImage: "plus.circle.fill")
+        }
+
+        // Packungsgröße je Sorte (4.28) — Packungen sind nicht bei jeder Sorte gleich groß.
+        Stepper(value: Binding(get: { catheter.packSize(of: sort.wrappedValue) },
+                               set: { sort.wrappedValue.packSize = $0 }), in: 5...120, step: 5) {
+            HStack {
+                Text("Packungsgröße")
+                Spacer()
+                Text("\(catheter.packSize(of: sort.wrappedValue))")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
         }
 
         HStack {
@@ -692,6 +710,12 @@ struct SettingsView: View {
             get: { sort.wrappedValue.material ?? "" },
             set: { sort.wrappedValue.material = $0.isEmpty ? nil : $0 }))
 
+        if let former = sort.wrappedValue.formerNames, !former.isEmpty {
+            Text("Frühere Namen: \(former.joined(separator: ", "))")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+
         Button {
             catheter.defaultSortId = catheter.defaultSortId == id ? nil : id
         } label: {
@@ -721,6 +745,42 @@ struct SettingsView: View {
             }
         }
 
+    }
+
+    /// Einträge mit einem Sortennamen, den es nicht mehr gibt (4.28) — z. B. nach
+    /// einem Umbenennen in älteren Versionen. Zuordnen macht den Namen zum
+    /// früheren Namen der gewählten Sorte; die Einträge selbst bleiben unverändert.
+    @ViewBuilder private var unknownSortSection: some View {
+        let sorts = catheter.sorts ?? []
+        let unknown = sorts.count > 1 ? catheter.unknownSortNames(entries: store.entries) : []
+        if !unknown.isEmpty {
+            Section {
+                ForEach(unknown, id: \.name) { item in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.name)
+                            Text("\(item.count) Einträge")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        Spacer()
+                        Menu {
+                            ForEach(sorts) { s in
+                                Button(s.name) { catheter.assignFormerName(item.name, toSort: s.id) }
+                            }
+                        } label: {
+                            Text("Zuordnen")
+                        }
+                    }
+                }
+            } header: {
+                Text("Einträge mit altem Sortennamen")
+            } footer: {
+                Text("Diese Einträge tragen einen Sortennamen, den es nicht mehr gibt — etwa nach dem Umbenennen. Ordne sie einer Sorte zu, damit Bestand und Statistik stimmen.")
+                    .font(.caption)
+            }
+        }
     }
 
     private func sortTitle(_ id: UUID) -> String {
@@ -768,6 +828,8 @@ struct SettingsView: View {
                 }
             }
 
+            unknownSortSection
+
             Section {
                 Button {
                     catheter.ensureSorts()
@@ -775,16 +837,6 @@ struct SettingsView: View {
                     catheter.sorts?.append(CatheterSort(name: "Sorte \(n)"))
                 } label: {
                     Label("Sorte hinzufügen", systemImage: "plus.circle")
-                }
-
-                Stepper(value: $catheter.packSize, in: 5...120, step: 5) {
-                    HStack {
-                        Text("Packungsgröße")
-                        Spacer()
-                        Text("\(catheter.packSize)")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
                 }
 
                 Stepper(value: $catheter.warnDays, in: 3...30) {

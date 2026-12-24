@@ -694,6 +694,76 @@ final class BDMLogicTests: XCTestCase {
         XCTAssertEqual(OrderMail.recipients(.both, settings: settings), ["a@example.org", "b@example.org"])
     }
 
+    // MARK: - Umbenannte Kathetersorten (4.28)
+
+    func testUmbenannteSorteBehaeltIhreEintraege() {
+        let past = cal.date(byAdding: .day, value: -2, to: .now)!
+        var old = CatheterStock()
+        old.enabled = true
+        old.sorts = [CatheterSort(name: "VaPro", stockAtAdjustment: 20, adjustmentDate: past),
+                     CatheterSort(name: "SpeediCath Flex Set Coloplast", stockAtAdjustment: 10, adjustmentDate: past)]
+        let entries = [
+            entry(daysAgo: 0, minute: 0, urine: 300, sort: "VaPro"),
+            entry(daysAgo: 0, minute: 30, urine: 200, sort: "SpeediCath Flex Set Coloplast"),
+            entry(daysAgo: 0, minute: 60, urine: 400, sort: "SpeediCath Flex Set Coloplast"),
+            entry(daysAgo: 0, minute: 90, urine: 300, sort: "SpeediCath Flex Set Coloplast"),
+        ]
+        // Zwischenstand beim Tippen: kein Eintrag trägt ihn → wird nicht festgehalten.
+        var mid = old
+        mid.sorts![1].name = "SpeediCath Flex"
+        mid.recordRenames(from: old, entries: entries)
+        XCTAssertEqual(mid.sorts![1].formerNames, ["SpeediCath Flex Set Coloplast"])
+        var new = mid
+        new.sorts![1].name = "SpeediCath"
+        new.recordRenames(from: mid, entries: entries)
+        XCTAssertEqual(new.sorts![1].formerNames, ["SpeediCath Flex Set Coloplast"])
+
+        let a = new.effectiveSorts[0], b = new.effectiveSorts[1]
+        XCTAssertEqual(new.stock(of: a, entries: entries), 19, "Alte Einträge gehen nicht mehr von der ersten Sorte ab")
+        XCTAssertEqual(new.stock(of: b, entries: entries), 7)
+        let rows = new.averageMlPerSort(entries: entries, minCount: 1)
+        XCTAssertEqual(rows.map(\.sort.name), ["VaPro", "SpeediCath"])
+        XCTAssertEqual(rows[1].avgMl, 300)
+        XCTAssertEqual(rows[1].count, 3)
+        XCTAssertTrue(new.unknownSortNames(entries: entries).isEmpty)
+    }
+
+    func testPackungsgroesseJeSorte() {
+        let past = cal.date(byAdding: .day, value: -1, to: .now)!
+        var stock = CatheterStock()
+        stock.enabled = true
+        stock.packSize = 30
+        stock.sorts = [CatheterSort(name: "A", stockAtAdjustment: 10, adjustmentDate: past),
+                       CatheterSort(name: "B", stockAtAdjustment: 10, adjustmentDate: past, packSize: 20)]
+        XCTAssertEqual(stock.packSize(of: stock.sorts![0]), 30, "Ohne eigenen Wert gilt der gemeinsame Altwert")
+        XCTAssertEqual(stock.packSize(of: stock.sorts![1]), 20)
+        stock.addPack(forSort: stock.sorts![0].id, entries: [])
+        stock.addPack(forSort: stock.sorts![1].id, entries: [])
+        XCTAssertEqual(stock.stock(of: stock.sorts![0], entries: []), 40)
+        XCTAssertEqual(stock.stock(of: stock.sorts![1], entries: []), 30)
+    }
+
+    func testAlterSortennameLaesstSichZuordnen() {
+        var stock = CatheterStock()
+        stock.enabled = true
+        stock.sorts = [CatheterSort(name: "VaPro"), CatheterSort(name: "SpeediCath")]
+        let entries = [
+            entry(daysAgo: 0, minute: 0, urine: 300, sort: "VaPro"),
+            entry(daysAgo: 0, minute: 30, urine: 200, sort: "Alt"),
+            entry(daysAgo: 0, minute: 60, urine: 400, sort: "Alt"),
+            entry(daysAgo: 0, minute: 90, drink: 300, sort: "Alt"),   // kein Urin → zählt nicht
+        ]
+        let unknown = stock.unknownSortNames(entries: entries)
+        XCTAssertEqual(unknown.map(\.name), ["Alt"])
+        XCTAssertEqual(unknown.first?.count, 2)
+        stock.assignFormerName("Alt", toSort: stock.sorts![1].id)
+        XCTAssertTrue(stock.unknownSortNames(entries: entries).isEmpty)
+        XCTAssertEqual(stock.resolveSort(named: "Alt")?.name, "SpeediCath")
+        // Aktueller Name schlägt früheren Namen einer anderen Sorte.
+        stock.sorts![0].name = "Alt"
+        XCTAssertEqual(stock.resolveSort(named: "Alt")?.id, stock.sorts![0].id)
+    }
+
     // MARK: - Ø Menge je Kathetersorte (4.22)
 
     func testDurchschnittsmengeJeKathetersorte() {
