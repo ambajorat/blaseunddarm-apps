@@ -15,6 +15,9 @@ object FixedPlan {
     /** Größter Abstand im Grundplan, der ohne Zwischenzeit bleibt (4 Stunden). */
     const val MAX_GAP = 240
 
+    /** Mindestabstand der Tagesende-Erinnerung zur letzten echten Entleerung. */
+    const val MIN_GAP_AFTER_VOID = 60
+
     data class Gap(val from: Int, val to: Int, val suggestion: Int)
 
     /** Größte Lücke über maxGap samt Vorschlag (Mitte, auf 15 Minuten). null = kein Handlungsbedarf. */
@@ -148,6 +151,12 @@ object FixedPlan {
                 val tail = filledFixedTimes(base.filter { it >= lastVoid } + lastTemplate)
                 base = (base.filter { it < lastVoid } + tail).distinct().sorted()
             }
+        }
+        // Kurz vor der letzten Grundplanzeit schon entleert (z. B. 23:34 bei 23:45) →
+        // diese Erinnerung entfällt, weiter geht es morgen früh.
+        val latestVoid = done.maxOrNull() ?: 0
+        if (lastTemplate > latestVoid && lastTemplate - latestVoid < MIN_GAP_AFTER_VOID) {
+            base = base.filter { it != lastTemplate }
         }
         if (base.isEmpty()) return null
 

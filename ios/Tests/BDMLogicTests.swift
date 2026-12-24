@@ -503,6 +503,27 @@ final class BDMLogicTests: XCTestCase {
         XCTAssertFalse(s.alignFixedTimes(entries: entries, now: now), "idempotent")
     }
 
+    /// Regression 24.12.26: Entleerung 23:34, Tagesende 23:45 → keine Erinnerung
+    /// 11 Minuten später. Mit einer Stunde Abstand bleibt 23:45 bestehen.
+    func testKeineErinnerungKurzNachLetzterEntleerung() {
+        let plan = [510, 720, 870, 1005, 1125, 1350, 1425]   // 08:30 … 22:30, 23:45
+        func aligned(_ last: (Int, Int)) -> [Int] {
+            var s = AppSettings()
+            s.useFixedTimes = true
+            s.anchorToFirstVoid = true
+            s.fixedTimesTemplate = plan
+            s.fixedTimes = plan
+            let times = [(9, 39), (13, 11), (15, 54), (18, 29), (20, 50), last]
+            let entries = times.map { today($0.0, $0.1, urine: 300) }
+            let now = cal.date(bySettingHour: 23, minute: 40, second: 0, of: .now)!
+            _ = s.alignFixedTimes(entries: entries, now: now)
+            XCTAssertFalse(s.alignFixedTimes(entries: entries, now: now), "idempotent")
+            return s.sortedFixedTimes
+        }
+        XCTAssertEqual(aligned((23, 34)), [579, 791, 954, 1109, 1250, 1414])
+        XCTAssertEqual(aligned((22, 45)).last, 1425, "60 Min Abstand → 23:45 bleibt")
+    }
+
     // MARK: - Wöchentliches iCloud-Backup
 
     func testAutoBackupFaelligkeit() {

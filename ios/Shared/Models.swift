@@ -258,6 +258,9 @@ struct AppSettings: Codable, Equatable {
     /// derselbe Deckel wie beim Vorschlag „Abstände nach Tageszeit").
     static let maxFixedGap = 240
 
+    /// Mindestabstand der Tagesende-Erinnerung zur letzten echten Entleerung.
+    static let minGapAfterVoid = 60
+
     /// Größte Lücke im Grundplan über `maxGap` Minuten samt Vorschlag für die
     /// fehlende Zeit (Mitte, auf 15 Minuten gerundet). nil = kein Handlungsbedarf.
     static func fixedTemplateGap(in times: [Int], maxGap: Int = maxFixedGap)
@@ -418,6 +421,12 @@ struct AppSettings: Codable, Equatable {
                 let tail = Self.filledFixedTimes(base.filter { $0 >= lastVoid } + [lastTemplate])
                 base = Array(Set(base.filter { $0 < lastVoid } + tail)).sorted()
             }
+        }
+        // 3. Kurz vor der letzten Grundplanzeit schon entleert (z. B. 23:34 bei
+        //    23:45) → diese Erinnerung entfällt, weiter geht es morgen früh.
+        if let lastVoid = done.max(), lastTemplate > lastVoid,
+           lastTemplate - lastVoid < Self.minGapAfterVoid {
+            base.removeAll { $0 == lastTemplate }
         }
         guard !base.isEmpty else { return false }
 
